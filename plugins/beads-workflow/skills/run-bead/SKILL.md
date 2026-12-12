@@ -102,10 +102,10 @@ later runs do not ask again. Declined: use the answer for this run only.
    Larger: ask the owner to split it. The planner applies the same rule to its
    design and returns `BLOCKED: human` when the design breaks it.
 2. **Plan and write tests.** Run `beads-workflow:planner` with the bead ID, `vcs`
-   and the gate command. The planner writes the unit tests and the design (the
+   and the gate command, and wait for it as in "Waiting for agents". The
+   planner writes the unit tests and the design (the
    `design` field); the implementer applies that design. `BLOCKED: human` -> stop
-   this bead. `SKIP` -> step 3. `DONE` -> wait for the planner's completion notification (see
-   "Rules"), then freeze the tests: read `.[0].metadata.tdd_files` from `bd show`,
+   this bead. `SKIP` -> step 3. `DONE` -> freeze the tests: read `.[0].metadata.tdd_files` from `bd show`,
    run `shasum <files> | shasum` with the paths written out, then copy the
    printed hash into `bd update <id> --set-metadata tdd_sum=<hash>`.
 3. **Implement.** Run `beads-workflow:implementer` with the bead ID, `vcs`,
@@ -137,9 +137,8 @@ later runs do not ask again. Declined: use the answer for this run only.
      this bead. No agent can fix it, so the fix loop would only cost runs.
    - Other `ISSUES` -> run `beads-workflow:planner` with `mode: findings` (bead
      ID, `vcs`, gate command), so each testable blocker gets a failing test
-     from the planner. `BLOCKED: human` -> stop this
-     bead. Freeze again, after the planner's completion notification:
-     the step 2 `shasum` over the new `tdd_files`, record
+     from the planner (wait as in "Waiting for agents"). `BLOCKED: human` -> stop this
+     bead. Freeze again: the step 2 `shasum` over the new `tdd_files`, record
      `tdd_sum`. Then run `beads-workflow:reviser` (bead ID, `vcs`, gate
      command), which follows the reviewer's `fix_plan`, run the gate, review again.
    - Still `ISSUES` after round 3, or no verdict anywhere: flag `human`, stop this bead.
@@ -164,6 +163,29 @@ later runs do not ask again. Declined: use the answer for this run only.
    `bd label add <id> needs-review` and
    `bd update <id> --set-metadata bookmark=<branch> --set-metadata change=<change id> --set-metadata rounds=<n>`
    (key `bookmark` in git too). Leave the bead open.
+
+## Waiting for agents
+
+Never end your turn while an agent runs. The agent's completion notice does
+not always wake you, so a turn ended "to wait" can stay idle until the owner
+types something. Wake yourself with a background command instead: its exit
+always re-invokes you. This applies to every agent run: planner, implementer,
+reviewer, reviser and, in run-epic, the diagnoser and the epic-reviewer.
+
+1. Pick a fresh run ID for every agent run (for example the output of
+   `date +%s`, copied in) and put `Run ID: <run-id>` in the agent's prompt.
+   Each agent sets `agent_done=<run-id>` on the bead as its very last action.
+   A fresh ID means a marker left by an earlier run, or an earlier round, is
+   never mistaken for this one.
+2. In the same step as starting the agent, start the watcher with
+   `run_in_background: true`:
+   `bash <skill base directory>/../../scripts/wait-agent-done.sh <bead-id> <run-id>`
+   The loop lives in the script, so the "no loops" rule below still holds. A
+   third argument sets the timeout in seconds (default 1800).
+3. Exit 0: the agent is done. Read its return, then `TaskStop` it (see Rules),
+   then check its work as usual (hash, gate, `status`).
+4. Exit 1 (timeout): the agent stalled or died. `TaskStop` it and run
+   "Stopping a bead" below; run-epic then goes on with the next bead.
 
 ## Notes vs findings
 
@@ -218,8 +240,8 @@ list them under "Proposed conventions" and ask the owner as in run-epic's
   next bead's change.
 - An agent's return arrives before the agent has stopped: it can still run
   commands (a formatter, `jj restore`) for a few seconds. Before you read or
-  hash any file an agent wrote, wait for its completion notification (the
-  `finished` task notice); the return alone is not enough.
+  hash any file an agent wrote, wait for its `agent_done` marker ("Waiting for
+  agents"); the return alone is not enough. Never end your turn to wait.
 - Keep your own context small: never read a diff or files, never copy agent output.
 - Write every command out in full: no shell variables (`$?`, `H=$(...)`),
   loops or heredocs. Claude Code cannot check them and asks for approval, and

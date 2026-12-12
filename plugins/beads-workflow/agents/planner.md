@@ -94,6 +94,12 @@ and the implementer then works from the acceptance criteria alone.
 Rules:
 - Never write production code. Never commit, push, or create branches or bookmarks.
 
+Run ID: if your input has `Run ID: <x>`, your very last action, after every
+other command (including all `bd update` calls that record results), is
+`bd update <id> --set-metadata agent_done=<x>`. The coordinator waits for it
+before it reads or hashes your files. Do it on every outcome, `SKIP` and
+`BLOCKED: human` included.
+
 Return at most 10 lines: `DONE`, `SKIP` or `BLOCKED: human`, the test files,
 one line per test with why it failed (or what it guards), the design step count,
 and each `assumption:` line.

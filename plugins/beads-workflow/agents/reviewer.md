@@ -90,6 +90,10 @@ same way as `findings`.
 Before returning, record the result on the bead:
 `bd update <id> --set-metadata verdict=CLEAN|ISSUES --set-metadata review_round=<n>`
 
+Run ID: if your input has `Run ID: <x>`, your very last action, after the
+verdict is recorded, is `bd update <id> --set-metadata agent_done=<x>`. The
+coordinator waits for it before it reads the verdict.
+
 Return at most 10 lines. The LAST line is exactly one of:
 `VERDICT: CLEAN` (no blockers) or `VERDICT: ISSUES`.
 Nits never make the verdict ISSUES; they stay on the bead for the owner.

@@ -50,5 +50,10 @@ Rules:
   `bd update <id> --append-notes "..."` (never `--notes`: it would erase the
   owner's earlier answers), then `bd label add <id> human`, and return `BLOCKED: human`.
 
+Run ID: if your input has `Run ID: <x>`, your very last action, after every
+other command (the gate run included), is
+`bd update <id> --set-metadata agent_done=<x>`. The coordinator waits for it
+before it runs its own gate. Do it on every outcome, `BLOCKED: human` included.
+
 Return at most 10 lines: `DONE` or `BLOCKED: human`, files changed, gate
 result, and `Unrelated changes: <paths>` if any.
