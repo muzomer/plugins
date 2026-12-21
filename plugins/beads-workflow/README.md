@@ -9,8 +9,10 @@ remote, when one is set: it pulls before it starts and pushes before its report.
 
 | Component | Name                            | Role                                                           |
 | --------- | ------------------------------- | -------------------------------------------------------------- |
+| Skill     | `/beads-workflow:design-epic <id>` | Designs an epic before its beads are created or run         |
 | Skill     | `/beads-workflow:run-bead <id>` | Runs a single bead                                             |
 | Skill     | `/beads-workflow:run-epic <id>` | Runs every ready child of an epic, in dependency order         |
+| Agent     | `beads-workflow:architect`      | Writes the epic's design: parts, contracts, proposed beads (Opus) |
 | Agent     | `beads-workflow:planner`        | Writes the failing unit tests and the detailed design (Opus)   |
 | Agent     | `beads-workflow:implementer`    | Applies the design, without committing (Sonnet)                 |
 | Agent     | `beads-workflow:reviewer`       | Checks the acceptance criteria, then writes a fix plan (Opus)  |
@@ -91,6 +93,28 @@ When the full suite passes, the read-only epic reviewer reads all beads of the
 run together and reports problems between beads that per-bead reviews miss: a
 missing piece, drift from the epic's design, inconsistency, duplication, and
 leftovers. Its findings go to the owner and are not fixed automatically.
+
+## Designing an epic first
+
+Each bead's planner sees only its own bead, so problems between beads (a part
+nobody owns, contracts that disagree, a bead too big to fit) would otherwise
+surface mid-run, or only at the epic review after the code is written. So an
+epic gets a design before its beads run:
+
+1. Settle the decisions, for example in a grilling session.
+2. `/beads-workflow:design-epic <id> [handoff]`: the architect writes the
+   epic's `design` field: parts and their owners, the contracts between them
+   (events, storage keys, formats, API fields), the data flow, migrations,
+   build and release needs, what is left out, and a proposed split into beads
+   that fit the size rule. Questions only the owner can answer go to the epic
+   notes. The owner approves the design.
+3. Create or update the child beads from the proposed split.
+4. `/beads-workflow:run-epic <id>`: it refuses an epic without an approved
+   design (unless the owner says to run without one). Each planner reads the
+   parent epic's design with its bead and stops for the owner when they
+   disagree; the epic reviewer checks the finished beads against it.
+
+The design lives in the epic bead, not in a file in the repository.
 
 ## Installation
 
@@ -182,6 +206,8 @@ look like this:
 | Metadata | `findings`                     | Current review findings or gate error; removed when review is clean |
 | Metadata | `fix_plan`                     | Steps the reviser follows for each blocker; removed when review is clean |
 | Field    | `design`                       | Detailed steps the implementer applies, written by the planner               |
+| Field    | `design` (epic)                | The epic's design, written by the architect; planners follow it      |
+| Metadata | `design_approved` (epic only)  | `true` once the owner approved the epic's design; run-epic needs it  |
 | Metadata | `verdict`, `review_round`      | Result and round number of the last review                           |
 | Metadata | `bookmark`, `change`, `rounds` | Branch name (jj or git), change or commit ID, and review rounds used |
 | Metadata | `tdd`                          | Each test and why it failed before the code, or `skip: <reason>`     |

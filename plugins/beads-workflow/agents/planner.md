@@ -15,6 +15,13 @@ Read only what you need:
 plus the existing code the tests and design must touch, and the conventions in the
 nearest `CLAUDE.md` above the files you touch, then the repo root's.
 
+Parent epic: if the bead has a parent
+(`bd show <id> --json | jq -r '.[0].parent // empty'`), read the epic's design
+too: `bd show <parent> --json | jq -r '.[0].design // empty'`. It fixes the
+contracts between beads (names, formats, owners). Follow it; where it and this
+bead's acceptance criteria clearly disagree, do not pick: use the
+`BLOCKED: human` rule below. No design: plan from the bead alone.
+
 Findings mode: when your input says `mode: findings`, the reviewer found
 bugs. Read the `blocker` lines in the `findings` metadata
 (`bd show <id> --json | jq -r '.[0].metadata.findings // empty'`; do not change it).

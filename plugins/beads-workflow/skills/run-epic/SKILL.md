@@ -14,6 +14,17 @@ commands**, **Steps** and **Rules** apply here. Follow its **Sync beads**
 query below, `bd dolt push` before the final report. Skip its "Before you start" and
 "Final report": the query below does those checks, and the report is below.
 
+## Before the first bead: approved design
+
+Right after the pull, read
+`bd show <epic> --json | jq -r '.[0] | [(.design // "" | length), (.metadata.design_approved // "")] | @tsv'`.
+No design, or `design_approved` is not `true`: stop with one line, "Epic has
+no approved design: run /beads-workflow:design-epic <epic> first", and run
+nothing. The planners and the epic reviewer check the beads against that
+design, so without it gaps between beads surface only after the code is
+written. Skip this check only when the owner says, in this conversation, to
+run the epic without a design; then say so in the final report.
+
 ## Per child bead
 
 Pick the next bead with this query, and re-run it after every bead:
