@@ -30,8 +30,9 @@ run the epic without a design; then say so in the final report.
 Pick the next bead with this query, and re-run it after every bead:
 
 ```bash
-bd list --parent <epic> --status=all --json | jq -r '
+bd list --status=all -n 0 --json | jq -r --arg epic <epic> '
   (map({key: .id, value: ((.status == "closed") or ((.labels // []) | index("needs-review") != null))}) | from_entries) as $done
+  | map(select(.parent == $epic))
   | sort_by(.created_at, .id)
   | .[]
   | select(.status != "closed")
@@ -42,7 +43,10 @@ bd list --parent <epic> --status=all --json | jq -r '
 
 Not `bd ready`: it keeps a blocker open until it is closed, but a finished bead
 stays open with `needs-review`, so a dependent chain would stop after one bead.
-The query also skips `human` beads and their dependents, and lists the oldest
+It reads every bead, not only the epic's children, because a child can be
+blocked by a bead outside the epic (for example one committed earlier in the
+same stack); with only the children, that blocker would look unfinished and
+the child would never run. The query also skips `human` beads and their dependents, and lists the oldest
 bead first: `bd list` returns the newest first, which would run unrelated
 beads in reverse of the order they were planned. Run the first id
 through the run-bead Steps; "stop this bead" means go to the next. Stop when
